@@ -14784,8 +14784,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
     return got;
   };
 
-  // 黄金包：只出 SSR 与 UR
-  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 3, 1]; } catch (e) {}
+  // 黄金包：只出 SSR 与 UR（95% / 5%）
+  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 95, 5]; } catch (e) {}
 
   function packGroupOf(key, kind) {
     if (key === 'base') return '基础';
@@ -14799,8 +14799,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
   }
 
   function priceOf(key, kind) {
-    if (kind.famous) return 50;
-    if (key === 'gold' || key === 'mega') return 20;
+    if (key === 'gold') return 500;
+    if (key === 'mega') return 20;
     if (key === 'rare' || key === 'superRare' || /Rare$/.test(key)) return 5;
     return 2;
   }
@@ -14810,9 +14810,9 @@ window.requestIdleCallback?.(prepareCardBackArt);
     try {
       Object.keys(PACK_KINDS).forEach(function (k) {
         if (k === 'past' || k === 'namesake') return;       // 需要输入名字
-        if (k === 'goldFamous') return;                      // 已按要求下架
         var kind = PACK_KINDS[k];
         if (!kind || !kind.name) return;
+        if (kind.famous) return;                             // 名人包已按要求全部下架
         if ((k === 'rare' || /Rare$/.test(k)) && kind.weights && kind.weights[0]) {
           kind.weights = kind.weights.slice();
           kind.weights[0] = 0;
@@ -14985,7 +14985,9 @@ window.requestIdleCallback?.(prepareCardBackArt);
         for (i = 0; i < 6; i++) { var g = drawFromPack('gold:1'); if (!g.person.historical) ssrOk = false; }
         save.draws = _d0;
         ok(ssrOk, 'SSR/UR 只出真实名人', '黄金包抽 6 次全是历史人物');
-        ok(!PACKS.some(function(p){return p.key==='goldFamous:1';}), '黄金名人包已下架');
+        ok(!PACKS.some(function(p){return /Famous/.test(p.key) || p.key==='famous:1';}), '名人包已全部下架',
+           '剩余 ' + PACKS.length + ' 种');
+        ok(PACKS.filter(function(p){return p.key==='gold:1';})[0].price === 500, '黄金包 ¥500');
         ok(PACK_KINDS.gold.weights[3] > 0 && PACK_KINDS.gold.weights[4] > 0 &&
            PACK_KINDS.gold.weights[0] + PACK_KINDS.gold.weights[1] + PACK_KINDS.gold.weights[2] === 0,
            '黄金包只出 SSR/UR', '权重 ' + PACK_KINDS.gold.weights.join('/'));
@@ -15013,8 +15015,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
       ok(mbtn && !mbtn.hidden, '1 级就能看到商店', mbtn && mbtn.hidden ? '仍被隐藏' : '可见');
       var prices = PACKS.map(function (p) { return p.name + fmtY(p.price); }).join(' / ');
       ok(PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===5;}) &&
-         PACKS.some(function(p){return p.price===20;}), '卡包价格档位',
-         '¥2 / ¥5 / ¥20 / ¥50 都在，共 ' + PACKS.length + ' 种');
+         PACKS.some(function(p){return p.price===20;}) && PACKS.some(function(p){return p.price===500;}), '卡包价格档位',
+         '¥2 / ¥5 / ¥20 / ¥500 都在，共 ' + PACKS.length + ' 种');
       ok(SELL.join(',') === '0.1,1,10,50,500', '回收价表',
          'N¥0.1 R¥1 SR¥10 SSR¥50 UR¥500');
 
