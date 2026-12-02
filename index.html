@@ -14784,7 +14784,23 @@ window.requestIdleCallback?.(prepareCardBackArt);
     return got;
   };
 
-  // 黄金包：只出 SSR 与 UR（95% / 5%）
+  // 升级不再送宝箱（原版每升一级 save.chests+1，宝箱开出卡包）
+  var _gainExp0 = gainExp;
+  gainExp = function (tier) {
+    try {
+      var L = save.level;
+      L.tints = L.tints || [];
+      var up = function () { L.charge = 0; L.lv++; L.tints = []; };
+      for (var n = LEVEL_CHARGE[tier] || 0; n > 0; n--) {
+        if (L.charge >= LEVEL_CELLS) up();
+        L.charge++; L.tints.push(tier);
+      }
+      if (L.charge >= LEVEL_CELLS) up();
+      applyLevel();
+    } catch (e) { return _gainExp0(tier); }
+  };
+
+  // 黄金包：只出 SSR 与 UR（90% / 10%）
   try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 90, 10]; } catch (e) {}
 
   function packGroupOf(key, kind) {
@@ -14994,6 +15010,11 @@ window.requestIdleCallback?.(prepareCardBackArt);
         ok(PACKS.length >= 40, '商店含全部卡包', PACKS.length + ' 种');
         ok(PACK_KINDS.rare.weights[0] === 0 && (PACK_KINDS.cnRare.weights || [])[0] === 0, '稀有包不出 N');
         ok(validPackKey('cn:10') && validPackKey('gold:10'), '所有卡包可十连');
+        var _c0 = save.chests || 0, _lv0 = save.level.lv;
+        save.level.charge = LEVEL_CELLS - 1;
+        addCharge([4]);
+        ok((save.chests || 0) === _c0 && save.level.lv > _lv0,
+           '升级不再送卡包', 'Lv' + _lv0 + '→' + save.level.lv + '，宝箱 ' + _c0 + '→' + (save.chests || 0));
       } catch (e) { out.push('ERROR 增强 ' + (e && e.message)); }
       var rate = (HISTORICAL_BONUS * HISTORICAL_ROWS.length) / DRAW_WEIGHT;
       ok(rate > 0, '名人率', '1/' + Math.round(1 / rate));
