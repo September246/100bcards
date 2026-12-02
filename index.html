@@ -14784,24 +14784,109 @@ window.requestIdleCallback?.(prepareCardBackArt);
     return got;
   };
 
-  // 升级不再送宝箱（原版每升一级 save.chests+1，宝箱开出卡包）
-  var _gainExp0 = gainExp;
+  // 升级送宝箱：恢复原版设定（不覆盖 gainExp）
+
+  /* ---------- 升级奖励：每级 ¥50 ---------- */
+  var LV_MONEY = 50, lvMoneyPending = 0, lvMoneyTimer = 0;
+  var _gainExpWrap = gainExp;
   gainExp = function (tier) {
+    var before = 0;
+    try { before = save.level.lv; } catch (e) {}
+    var r = _gainExpWrap(tier);
     try {
-      var L = save.level;
-      L.tints = L.tints || [];
-      var up = function () { L.charge = 0; L.lv++; L.tints = []; };
-      for (var n = LEVEL_CHARGE[tier] || 0; n > 0; n--) {
-        if (L.charge >= LEVEL_CELLS) up();
-        L.charge++; L.tints.push(tier);
+      var gained = (save.level.lv - before);
+      if (gained > 0) {
+        var add = gained * LV_MONEY;
+        addMoney(add);
+        lvMoneyPending += add;
+        clearTimeout(lvMoneyTimer);
+        lvMoneyTimer = setTimeout(function () {
+          if (lvMoneyPending > 0) { tip('升级奖励 ' + fmtY(lvMoneyPending) + ' 💰', 1800); lvMoneyPending = 0; }
+        }, 320);
       }
-      if (L.charge >= LEVEL_CELLS) up();
-      applyLevel();
-    } catch (e) { return _gainExp0(tier); }
+    } catch (e) {}
+    return r;
   };
 
-  // 黄金包：只出 SSR 与 UR（90% / 10%）
-  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 90, 10]; } catch (e) {}
+  // 黄金包：SSR 70% / UR 8% / SR 22%（方案 C）
+  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 22, 70, 8]; } catch (e) {}
+
+  /* ---------- 重复卡自动兑换 ---------- */
+  var DUP_MONEY = [0.5, 2, 10, 40, 400];   // N R SR SSR UR
+
+  function _dupKey(k) { return k; }
+  var _createPending0 = createPending;
+  var _keysBeforePack = null;
+  createPending = function () {
+    try { _keysBeforePack = (save.keys || []).slice(); } catch (e) { _keysBeforePack = null; }
+    return _createPending0();
+  };
+
+  var _trophyOnPack0 = trophyOnPack;
+  trophyOnPack = function (packKey, people) {
+    try {
+      if (_keysBeforePack && people && people.length) {
+        var gain = 0, n = 0;
+        people.forEach(function (p) {
+          try {
+            if (_keysBeforePack.indexOf(personKey(p)) >= 0) { gain += DUP_MONEY[p.tier] || 0; n++; }
+          } catch (e) {}
+        });
+        if (n > 0) {
+          addMoney(gain);
+          tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain) + ' 💰', 2200);
+        }
+        if (String(packKey || '').indexOf('gold') === 0) {
+          noSellAdd(people.map(function (p) { return personKey(p); }));
+        }
+      }
+    } catch (e) {}
+    _keysBeforePack = null;
+    return _trophyOnPack0(packKey, people);
+  };
+
+  /* ---------- 黄金包开出的卡不可回收 ---------- */
+  var NOSELL_KEY = 'dsh-nosell-v1';
+  function noSellSet() { try { return JSON.parse(localStorage.getItem(NOSELL_KEY) || '[]'); } catch (e) { return []; } }
+  function noSellAdd(keys) {
+    try {
+      var s = noSellSet();
+      keys.forEach(function (k) { if (s.indexOf(k) < 0) s.push(k); });
+      localStorage.setItem(NOSELL_KEY, JSON.stringify(s.slice(-4000)));
+    } catch (e) {}
+  }
+  function isNoSell(key) { try { return noSellSet().indexOf(key) >= 0; } catch (e) { return false; } }
+
+  var _sellOne0 = sellOne;
+  sellOne = function (key, tier) {
+    if (isNoSell(key)) { tip('黄金包开出的卡只能收藏，不能回收 🚫', 2000); return false; }
+    return _sellOne0(key, tier);
+  };
+
+  sellCards = function (tier, all) {
+    var sold = 0, gain = 0;
+    var keys = (save.keys || []).slice();
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i], p;
+      try { if (isGifted(key)) continue; } catch (e) {}
+      try { if (isNoSell(key)) continue; } catch (e) {}
+      try { p = loadCollectedPerson(key); } catch (e) { continue; }
+      if (!p || p.tier !== tier) continue;
+      var idx = save.keys.indexOf(key);
+      if (idx < 0) continue;
+      save.keys.splice(idx, 1);
+      try { delete save.cardWishes[key]; } catch (e) {}
+      try { var fi = save.favorites.indexOf(key); if (fi >= 0) save.favorites.splice(fi, 1); } catch (e) {}
+      sold++; gain += SELL[tier];
+      if (!all) break;
+    }
+    if (!sold) return 0;
+    addMoney(gain);
+    try { storeSave(); counters(); } catch (e) {}
+    refreshShop();
+    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + ' 💰', 1600);
+    return gain;
+  };
 
   function packGroupOf(key, kind) {
     if (key === 'base') return '基础';
@@ -14815,7 +14900,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
   }
 
   function priceOf(key, kind) {
-    if (key === 'gold') return 500;
+    if (key === 'gold') return 100;
     if (key === 'mega') return 20;
     if (key === 'rare' || key === 'superRare' || /Rare$/.test(key)) return 5;
     return 2;
@@ -14998,23 +15083,37 @@ window.requestIdleCallback?.(prepareCardBackArt);
       try {
         var ssrOk = true, i, _d0 = save.draws;
         save.draws = 50;
-        for (i = 0; i < 6; i++) { var g = drawFromPack('gold:1'); if (!g.person.historical) ssrOk = false; }
+        for (i = 0; i < 8; i++) { var g = drawFromPack('gold:1'); if (g.person.tier >= 3 && !g.person.historical) ssrOk = false; }
         save.draws = _d0;
         ok(ssrOk, 'SSR/UR 只出真实名人', '黄金包抽 6 次全是历史人物');
         ok(!PACKS.some(function(p){return /Famous/.test(p.key) || p.key==='famous:1';}), '名人包已全部下架',
            '剩余 ' + PACKS.length + ' 种');
-        ok(PACKS.filter(function(p){return p.key==='gold:1';})[0].price === 500, '黄金包 ¥500');
-        ok(PACK_KINDS.gold.weights[3] > 0 && PACK_KINDS.gold.weights[4] > 0 &&
-           PACK_KINDS.gold.weights[0] + PACK_KINDS.gold.weights[1] + PACK_KINDS.gold.weights[2] === 0,
-           '黄金包只出 SSR/UR', '权重 ' + PACK_KINDS.gold.weights.join('/'));
+        ok(PACKS.filter(function(p){return p.key==='gold:1';})[0].price === 100, '黄金包 ¥100');
+        var gw = PACK_KINDS.gold.weights;
+        ok(gw[2] === 22 && gw[3] === 70 && gw[4] === 8 && gw[0] === 0 && gw[1] === 0,
+           '黄金包概率 SSR70%/UR8%/SR22%', '权重 ' + gw.join('/'));
         ok(PACKS.length >= 40, '商店含全部卡包', PACKS.length + ' 种');
         ok(PACK_KINDS.rare.weights[0] === 0 && (PACK_KINDS.cnRare.weights || [])[0] === 0, '稀有包不出 N');
         ok(validPackKey('cn:10') && validPackKey('gold:10'), '所有卡包可十连');
         var _c0 = save.chests || 0, _lv0 = save.level.lv;
         save.level.charge = LEVEL_CELLS - 1;
         addCharge([4]);
-        ok((save.chests || 0) === _c0 && save.level.lv > _lv0,
-           '升级不再送卡包', 'Lv' + _lv0 + '→' + save.level.lv + '，宝箱 ' + _c0 + '→' + (save.chests || 0));
+        ok((save.chests || 0) > _c0 && save.level.lv > _lv0,
+           '升级送宝箱已恢复', 'Lv' + _lv0 + '→' + save.level.lv + '，宝箱 ' + _c0 + '→' + (save.chests || 0));
+        var _mB0 = getMoney(); setMoney(0);
+        save.level.charge = LEVEL_CELLS - 1;
+        addCharge([4]);
+        ok(getMoney() >= 50, '升级奖励 ¥50/级', '+' + fmtY(getMoney()));
+        setMoney(0);
+        // 重复卡兑换与黄金包不可回收
+        ok(isNoSell('1:12') === false, '普通卡可回收');
+        noSellAdd(['999:120']);
+        ok(isNoSell('999:120') === true && sellOne('999:120', 3) === false, '黄金包卡禁止回收', '已拦截');
+        var _mBak = getMoney(); setMoney(0);
+        _keysBeforePack = ['100:12'];
+        trophyOnPack('gold:1', [{ id: 100, age: 12, tier: 3 }]);
+        ok(getMoney() === 40, '重复卡自动兑换', '+' + fmtY(getMoney()));
+        setMoney(_mBak);
       } catch (e) { out.push('ERROR 增强 ' + (e && e.message)); }
       var rate = (HISTORICAL_BONUS * HISTORICAL_ROWS.length) / DRAW_WEIGHT;
       ok(rate > 0, '名人率', '1/' + Math.round(1 / rate));
@@ -15036,8 +15135,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
       ok(mbtn && !mbtn.hidden, '1 级就能看到商店', mbtn && mbtn.hidden ? '仍被隐藏' : '可见');
       var prices = PACKS.map(function (p) { return p.name + fmtY(p.price); }).join(' / ');
       ok(PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===5;}) &&
-         PACKS.some(function(p){return p.price===20;}) && PACKS.some(function(p){return p.price===500;}), '卡包价格档位',
-         '¥2 / ¥5 / ¥20 / ¥500 都在，共 ' + PACKS.length + ' 种');
+         PACKS.some(function(p){return p.price===20;}) && PACKS.some(function(p){return p.price===100;}), '卡包价格档位',
+         '¥2 / ¥5 / ¥20 / ¥100 都在，共 ' + PACKS.length + ' 种');
       ok(SELL.join(',') === '1,5,10,250,2000', '回收价表',
          'N¥1 R¥5 SR¥10 SSR¥250 UR¥2000');
 
