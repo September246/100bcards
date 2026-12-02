@@ -14485,7 +14485,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     try {
       if (screen !== 'home') { try { prepareNext(); } catch (e) {} }
       var single = 'base:1', batch = 'base:10', have = save.packs[single] || 0;
-      if (!have && !save.packs[batch]) { tip('基础包不足 10 个啦 🎀'); if (cb) cb(false); return; }
+      if (!have && !save.packs[batch]) { tip('基础包不足 10 个啦'); if (cb) cb(false); return; }
       if (have >= 10) {
         save.packs[single] = have - 10;
         if (!save.packs[single]) delete save.packs[single];
@@ -14497,7 +14497,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
       tenBusy = true;
       var btn = document.getElementById('dshTenCute');
       if (btn) btn.disabled = true;
-      tip('一次撕开十包，翻开看看 ✨', 1500);
+      tip('一次撕开十包，翻开看看', 1500);
       setTimeout(function () {
         try { pouch.click(); } catch (e) { LOG('开包失败', e); }
         tearWatchdog(2600);
@@ -14596,13 +14596,13 @@ window.requestIdleCallback?.(prepareCardBackArt);
   }
 
   function buyPack(key, price) {
-    if (getMoney() < price) { tip('余额不足，先去回收几张卡吧 💰', 1800); return false; }
+    if (getMoney() < price) { tip('余额不足，先去回收几张卡吧', 1800); return false; }
     addMoney(-price);
     save.packs[key] = (save.packs[key] || 0) + 1;
     try { storeSave(); counters(); syncCurrentPack(); renderTray(); } catch (e) {}
     refreshShop();
     var nm = (PACKS.filter(function (p) { return p.key === key; })[0] || {}).name || '卡包';
-    tip('买到了「' + nm + '」 🎁', 1400);
+    tip('买到了「' + nm + '」', 1400);
     return true;
   }
 
@@ -14626,7 +14626,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     addMoney(gain);
     try { storeSave(); counters(); } catch (e) {}
     refreshShop();
-    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + ' 💰', 1600);
+    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + '', 1600);
     return gain;
   }
 
@@ -14702,7 +14702,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
   function sellOne(key, tier) {
     try {
-      if (isGifted(key)) { tip('朋友分享的卡不能卖哦 🎁', 1800); return false; }
+      if (isGifted(key)) { tip('朋友分享的卡不能卖哦', 1800); return false; }
       var idx = save.keys.indexOf(key);
       if (idx < 0) return false;
       save.keys.splice(idx, 1);
@@ -14710,7 +14710,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
       try { var fi = save.favorites.indexOf(key); if (fi >= 0) save.favorites.splice(fi, 1); } catch (e) {}
       addMoney(SELL[tier] || 0);
       try { storeSave(); counters(); } catch (e) {}
-      tip('卖出成功，+' + fmtY(SELL[tier] || 0) + ' 💰', 1700);
+      tip('卖出成功，+' + fmtY(SELL[tier] || 0) + '', 1700);
       return true;
     } catch (e) { LOG('售卖失败', e); return false; }
   }
@@ -14786,27 +14786,25 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
   // 升级送宝箱：恢复原版设定（不覆盖 gainExp）
 
-  /* ---------- 升级奖励：每级 ¥50 ---------- */
-  var LV_MONEY = 50, lvMoneyPending = 0, lvMoneyTimer = 0;
-  var _gainExpWrap = gainExp;
-  gainExp = function (tier) {
-    var before = 0;
-    try { before = save.level.lv; } catch (e) {}
-    var r = _gainExpWrap(tier);
+  /* ---------- 每日签到：¥30（一天一次，代替升级奖励） ---------- */
+  var DAILY_KEY = 'dsh-daily-v1', DAILY_MONEY = 30;
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function claimDaily() {
     try {
-      var gained = (save.level.lv - before);
-      if (gained > 0) {
-        var add = gained * LV_MONEY;
-        addMoney(add);
-        lvMoneyPending += add;
-        clearTimeout(lvMoneyTimer);
-        lvMoneyTimer = setTimeout(function () {
-          if (lvMoneyPending > 0) { tip('升级奖励 ' + fmtY(lvMoneyPending) + ' 💰', 1800); lvMoneyPending = 0; }
-        }, 320);
-      }
-    } catch (e) {}
-    return r;
-  };
+      if (localStorage.getItem(DAILY_KEY) === todayStr()) return 0;
+      localStorage.setItem(DAILY_KEY, todayStr());
+      addMoney(DAILY_MONEY);
+      return DAILY_MONEY;
+    } catch (e) { return 0; }
+  }
+
+  // 进游戏时自动领取当日签到
+  setTimeout(function () {
+    try { var got = claimDaily(); if (got > 0) tip('每日签到 +' + fmtY(got) + '', 2600); } catch (e) {}
+  }, 1500);
 
   // 黄金包：SSR 70% / UR 8% / SR 22%（方案 C）
   try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 22, 70, 8]; } catch (e) {}
@@ -14834,7 +14832,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
         });
         if (n > 0) {
           addMoney(gain);
-          tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain) + ' 💰', 2200);
+          tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain) + '', 2200);
         }
         if (String(packKey || '').indexOf('gold') === 0 ||
             String(packKey || '').indexOf('rare') === 0 ||
@@ -14861,7 +14859,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
   var _sellOne0 = sellOne;
   sellOne = function (key, tier) {
-    if (isNoSell(key)) { tip('黄金包开出的卡只能收藏，不能回收 🚫', 2000); return false; }
+    if (isNoSell(key)) { tip('黄金包开出的卡只能收藏，不能回收', 2000); return false; }
     return _sellOne0(key, tier);
   };
 
@@ -14886,7 +14884,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     addMoney(gain);
     try { storeSave(); counters(); } catch (e) {}
     refreshShop();
-    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + ' 💰', 1600);
+    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + '', 1600);
     return gain;
   };
 
@@ -14939,19 +14937,14 @@ window.requestIdleCallback?.(prepareCardBackArt);
     if (m) m.textContent = fmtY(getMoney());
     var box = document.getElementById('dshPacks');
     if (box) {
-      var groups = {}, order = ['基础', '地区', '稀有', '主题', '时代', '名人'];
-      PACKS.forEach(function (p) { (groups[p.group] = groups[p.group] || []).push(p); });
-      box.innerHTML = order.filter(function (g) { return groups[g]; }).map(function (g) {
-        return '<div class="pk-sec"><h4>' + g + '<i>共 ' + groups[g].length + ' 种</i></h4><div class="grid">' +
-          groups[g].map(function (p) {
-            var own = (save.packs && save.packs[p.key]) || 0;
-            var afford = getMoney() >= p.price;
-            return '<div class="pk"><div class="n">' + p.name + '</div>' +
-              '<div class="s">持有 ×' + own + '</div>' +
-              '<button data-buy="' + p.key + '" data-price="' + p.price + '"' +
-              (afford ? '' : ' disabled') + '>' + fmtY(p.price) + ' 购买</button></div>';
-          }).join('') + '</div></div>';
-      }).join('');
+      box.innerHTML = '<div class="grid">' + PACKS.map(function (p) {
+        var own = (save.packs && save.packs[p.key]) || 0;
+        var afford = getMoney() >= p.price;
+        return '<div class="pk"><div class="n">' + p.name + '</div>' +
+          '<div class="s">持有 ×' + own + '</div>' +
+          '<button data-buy="' + p.key + '" data-price="' + p.price + '"' +
+          (afford ? '' : ' disabled') + '>' + fmtY(p.price) + ' 购买</button></div>';
+      }).join('') + '</div>';
     }
     var tb = document.getElementById('dshSell');
     if (tb) {
@@ -14977,7 +14970,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
       var single = kind + ':1', batch = kind + ':10';
       var have = save.packs[single] || 0;
       if (!have && !save.packs[batch]) {
-        tip('「' + (PACK_KINDS[kind] ? PACK_KINDS[kind].name : kind) + '」不足 10 个 🎀', 1800);
+        tip('「' + (PACK_KINDS[kind] ? PACK_KINDS[kind].name : kind) + '」不足 10 个', 1800);
         if (cb) cb(false);
         return;
       }
@@ -14992,7 +14985,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
       tenBusy = true;
       var btn = document.getElementById('dshTenCute');
       if (btn) btn.disabled = true;
-      tip('一次撕开十包，翻开看看 ✨', 1500);
+      tip('一次撕开十包，翻开看看', 1500);
       setTimeout(function () {
         try { pouch.click(); } catch (e) { LOG('开包失败', e); }
         tearWatchdog(2600);
@@ -15097,6 +15090,9 @@ window.requestIdleCallback?.(prepareCardBackArt);
         ok(gw[2] === 22 && gw[3] === 70 && gw[4] === 8 && gw[0] === 0 && gw[1] === 0,
            '黄金包概率 SSR70%/UR8%/SR22%', '权重 ' + gw.join('/'));
         ok(PACKS.map(function(p){return p.key;}).join(',') === 'base:1,rare:1,superRare:1,gold:1', '四种卡包顺序正确', PACKS.map(function(p){return p.name+'¥'+p.price;}).join(' / '));
+        try { refreshShop(); } catch (e) {}
+        var rendered = document.querySelectorAll('#dshPacks .pk').length;
+        ok(rendered === 4, '商店界面渲染出 4 张卡包', rendered + ' 张');
         ok(PACK_KINDS.rare.weights[0] === 0 && (PACK_KINDS.cnRare.weights || [])[0] === 0, '稀有包不出 N');
         ok(validPackKey('cn:10') && validPackKey('gold:10'), '所有卡包可十连');
         var _c0 = save.chests || 0, _lv0 = save.level.lv;
@@ -15107,7 +15103,10 @@ window.requestIdleCallback?.(prepareCardBackArt);
         var _mB0 = getMoney(); setMoney(0);
         save.level.charge = LEVEL_CELLS - 1;
         addCharge([4]);
-        ok(getMoney() >= 50, '升级奖励 ¥50/级', '+' + fmtY(getMoney()));
+        localStorage.removeItem(DAILY_KEY);
+        var _dm0 = getMoney(); var _g1 = claimDaily(); var _g2 = claimDaily();
+        ok(_g1 === 30 && _g2 === 0 && getMoney() === _dm0 + 30, '每日签到 ¥30（一天一次）',
+           '首次 +' + _g1 + '，再次 +' + _g2);
         setMoney(0);
         // 重复卡兑换与黄金包不可回收
         ok(isNoSell('1:12') === false, '普通卡可回收');
