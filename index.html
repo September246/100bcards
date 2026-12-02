@@ -1299,7 +1299,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
     <div class="cta-row"><button class="primary" id="againButton"><span class="lead" data-icon="star"></span><span id="againLabel">下一包</span><span class="again-dots" id="againDots" aria-hidden="true"></span><span class="arrow" data-icon="arrow"></span></button></div>
   </section>
   <section class="market" id="marketView" hidden aria-labelledby="marketTitle">
-    <h2 id="marketTitle">市场</h2>
+    <h2 id="marketTitle">商店</h2>
     <div class="market-free" id="marketFree"></div>
     <div class="market-bar"><p class="market-timer" id="marketTimer"></p></div>
     <div class="market-grid" id="marketGrid"></div>
@@ -1321,7 +1321,7 @@ html.tab-layout #frame>main>section:not(#homeView){flex-shrink:0;padding-top:12p
       <button type="button" class="entry selected" id="homeButton" aria-current="page"><span class="entry-icon" data-entry="home"></span><span>主页</span></button>
       <button type="button" class="entry" id="binderButton"><span class="entry-icon" data-entry="binder"></span><span>图鉴</span></button>
       <button type="button" class="entry" id="trophyButton"><span class="entry-icon" data-entry="trophy"></span><span>奖杯</span></button>
-      <button type="button" class="entry" id="marketButton"><span class="entry-icon" data-entry="market"></span><span>市场</span></button>
+      <button type="button" class="entry" id="marketButton"><span class="entry-icon" data-entry="market"></span><span>商店</span></button>
     </nav>
     <div class="home-foot"><div class="foot-left"><button type="button" class="about-button" id="aboutButton" aria-label="About"></button><button type="button" class="lang-button" id="langButton" aria-label="语言"></button></div><p class="counter" id="homeCount"></p><button type="button" class="lang-button gift-button" id="giftButton" aria-label="礼物"><span class="gift-color-icon" data-entry="gift"></span><span>礼物</span></button></div>
   </footer>
@@ -13392,7 +13392,7 @@ const paintCell=(cell,tier)=>{cell.classList.toggle('ur',tier===4);cell.style.ba
 // the market opens at level 2 and gifts at level 3
 function renderDock(){
   let changed=!renderDock.ready;
-  const shown=[['marketButton',2],['giftButton',3]].map(([id,need])=>{const el=byId(id),open=levelShown.lv>=need;if(el.hidden===open){changed=true;if(open&&renderDock.ready)el.classList.add('unlock');el.hidden=!open;}return open;});
+  const shown=[['marketButton',1],['giftButton',3]].map(([id,need])=>{const el=byId(id),open=levelShown.lv>=need;if(el.hidden===open){changed=true;if(open&&renderDock.ready)el.classList.add('unlock');el.hidden=!open;}return open;});
   if(changed){document.querySelector('.home-entries').style.gridTemplateColumns=`repeat(${3+Number(shown[0])},1fr)`;renderDock.ready=true;
     if(typeof fitDock==='function')requestAnimationFrame(fitDock);}
 
@@ -14112,10 +14112,10 @@ window.requestIdleCallback?.(prepareCardBackArt);
   function css() {
     var s = document.createElement('style');
     s.textContent = [
-      '#dshDock{position:fixed;left:10px;bottom:10px;z-index:99998;display:flex;gap:8px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif}',
+      '#dshDock{position:fixed;left:10px;top:calc(8px + env(safe-area-inset-top,0px));z-index:99998;display:flex;gap:8px;font:12px/1.5 system-ui,"Microsoft YaHei",sans-serif}',
       '.dshBtn{background:#151522;color:#e8e8f2;border:1px solid #3a3a55;border-radius:10px;padding:8px 14px;cursor:pointer;opacity:.9;font:12px system-ui,"Microsoft YaHei",sans-serif}',
       '.dshBtn:hover{opacity:1;border-color:#7d7dff}',
-      '#dshPanel{position:fixed;left:10px;bottom:58px;z-index:99999;background:#101018;color:#e6e6f0;border:1px solid #3a3a55;border-radius:14px;padding:14px 16px;font:12px/1.65 system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);display:none;max-width:min(92vw,440px)}',
+      '#dshPanel{position:fixed;left:10px;top:calc(46px + env(safe-area-inset-top,0px));z-index:99999;background:#101018;color:#e6e6f0;border:1px solid #3a3a55;border-radius:14px;padding:14px 16px;font:12px/1.65 system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 12px 40px rgba(0,0,0,.6);display:none;max-width:min(92vw,440px)}',
       '#dshPanel h4{margin:0 0 8px;font-size:13px;color:#b9b9ff}',
       '#dshPanel table{border-collapse:collapse;width:100%;margin:6px 0}',
       '#dshPanel td{padding:2px 6px;border-bottom:1px solid #222235}',
@@ -14136,9 +14136,32 @@ window.requestIdleCallback?.(prepareCardBackArt);
       '#dshTip{position:fixed;left:50%;top:14%;transform:translateX(-50%);z-index:100001;background:rgba(20,20,32,.94);',
       'color:#ffe3f2;border:1px solid #ff9ad5;border-radius:14px;padding:10px 18px;font:13px system-ui,"Microsoft YaHei",sans-serif;',
       'box-shadow:0 10px 30px rgba(0,0,0,.5);animation:dshPop .3s ease;pointer-events:none;max-width:80vw;text-align:center}',
-      /* 手机端：按钮避开安全区，并让到右下角躲开左下角的语言按钮 */
-      '@media (max-width:520px){#dshDock{left:auto;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}' +
-      '#dshPanel{left:auto;right:12px;bottom:calc(60px + env(safe-area-inset-bottom,0px))}}'
+      /* 商店 */
+      '#marketView{min-width:0;max-width:100%}',
+      '#marketView .market-free,#marketView .market-bar,#marketView .market-grid{display:none!important}',
+      '#marketButton .entry-badge{display:none!important}',
+      '#marketButton.nudge .entry-icon{animation:none!important}',
+      '#dshShop{width:100%;max-width:100%;min-width:0;box-sizing:border-box;margin:6px auto 24px;padding:0 4px;font:13px/1.6 system-ui,"Microsoft YaHei",sans-serif;color:#2b2b3a}',
+      '#dshShop .wallet{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:linear-gradient(135deg,#fff4d9,#ffe0ef);border:1px solid #f0cfa8;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:600}',
+      '#dshShop .wallet b{font-size:19px;color:#b26a00}',
+      '#dshShop h3{margin:16px 0 8px;font-size:14px;color:#6a4a86}',
+      '#dshShop .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}',
+      '#dshShop .pk{min-width:0;background:#fff;border:1px solid #e2d6ef;border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;box-shadow:0 3px 10px rgba(120,90,160,.08)}',
+      '#dshShop .pk .n{font-weight:700;font-size:13px}',
+      '#dshShop .pk .s{font-size:11px;color:#8a7f9c}',
+      '#dshShop .pk button{margin-top:2px;border:0;border-radius:10px;padding:8px;cursor:pointer;font:700 13px system-ui;color:#fff;background:linear-gradient(135deg,#b98bff,#7aa8ff)}',
+      '#dshShop .pk button:disabled{filter:grayscale(.6);opacity:.6;cursor:not-allowed}',
+      '#dshShop .sellbox{background:#fff;border:1px solid #e2d6ef;border-radius:14px;overflow:hidden}',
+      '#dshShop .sellrow{display:flex;align-items:center;gap:6px;padding:9px 10px;border-bottom:1px solid #f0eaf7;flex-wrap:wrap}',
+      '#dshShop .sellrow:last-child{border-bottom:0}',
+      '#dshShop .t{font-weight:800;font-size:12px;min-width:30px}',
+      '#dshShop .N{color:#8a8a8a}#dshShop .R{color:#3b82f6}#dshShop .SR{color:#a855f7}',
+      '#dshShop .SSR{color:#f59e0b}#dshShop .UR{color:#ef4444}',
+      '#dshShop .cnt{margin-left:auto;font-size:11px;color:#7a6f8c}',
+      '#dshShop .price{font-size:11px;font-weight:700;color:#6a4a86;min-width:64px;text-align:right}',
+      '#dshShop .sell{border:1px solid #d9c8ec;background:#faf7ff;color:#6a4a86;border-radius:9px;padding:6px 10px;cursor:pointer;font:700 11px system-ui}',
+      '#dshShop .sell:disabled{opacity:.45;cursor:not-allowed}',
+      '#dshShop .hintline{font-size:11px;color:#8a7f9c;margin-top:8px}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -14288,6 +14311,238 @@ window.requestIdleCallback?.(prepareCardBackArt);
     } catch (e) { LOG('十连异常', e); tenBusy = false; if (cb) cb(false); }
   }
 
+  /* ---------- 商店：买包 / 回收 ---------- */
+  var MONEY_KEY = 'dsh-money-v1';
+  function getMoney() { try { return Number(localStorage.getItem(MONEY_KEY)) || 0; } catch (e) { return 0; } }
+  function setMoney(v) {
+    try { localStorage.setItem(MONEY_KEY, String(Math.max(0, Math.round(v * 100) / 100))); } catch (e) {}
+  }
+  function addMoney(d) { setMoney(getMoney() + d); }
+  function fmtY(v) { return '¥' + (Math.round(v * 100) / 100).toFixed(2); }
+
+  var PACKS = [
+    { key: 'base:1', name: '基础卡包', price: 2 },
+    { key: 'rare:1', name: '稀有卡包', price: 5 },
+    { key: 'gold:1', name: '黄金卡包', price: 20 },
+    { key: 'goldFamous:1', name: '黄金名人卡包', price: 50 }
+  ];
+  var SELL = [0.1, 1, 10, 50, 500];   // N / R / SR / SSR / UR 单张回收价
+
+  function ownedByTier() {
+    var out = [0, 0, 0, 0, 0];
+    try {
+      var keys = save.keys || [];
+      for (var i = 0; i < keys.length; i++) {
+        try {
+          if (isGifted(keys[i])) continue;   // 别人分享的卡不参与回收
+          var p = loadCollectedPerson(keys[i]);
+          if (p && p.tier >= 0 && p.tier < 5) out[p.tier]++;
+        } catch (e) {}
+      }
+    } catch (e) {}
+    return out;
+  }
+
+  function refreshShop() {
+    var m = document.getElementById('dshMoney');
+    if (m) m.textContent = fmtY(getMoney());
+    var pk = document.getElementById('dshPacks');
+    if (pk) {
+      pk.innerHTML = PACKS.map(function (p) {
+        var own = (save.packs && save.packs[p.key]) || 0;
+        var afford = getMoney() >= p.price;
+        return '<div class="pk"><div class="n">' + p.name + '</div>' +
+          '<div class="s">持有 ×' + own + '</div>' +
+          '<button data-buy="' + p.key + '" data-price="' + p.price + '"' +
+          (afford ? '' : ' disabled') + '>' + fmtY(p.price) + ' 购买</button></div>';
+      }).join('');
+    }
+    var tb = document.getElementById('dshSell');
+    if (tb) {
+      var cnt = ownedByTier();
+      tb.innerHTML = cnt.map(function (n, tier) {
+        var k = RARITIES[tier].key;
+        return '<div class="sellrow"><span class="t ' + k + '">' + k + '</span>' +
+          '<span style="font-size:11px;color:#8a7f9c">' + RARITIES[tier].label + '</span>' +
+          '<span class="cnt">持有 ' + n + ' 张</span>' +
+          '<span class="price">' + fmtY(SELL[tier]) + '/张</span>' +
+          '<button class="sell" data-sell="' + tier + '" data-all="0"' + (n ? '' : ' disabled') + '>卖1</button>' +
+          '<button class="sell" data-sell="' + tier + '" data-all="1"' + (n ? '' : ' disabled') + '>全卖</button></div>';
+      }).join('');
+    }
+  }
+
+  function buildShop() {
+    var view = document.getElementById('marketView');
+    if (!view || document.getElementById('dshShop')) return;
+    var wrap = document.createElement('div');
+    wrap.id = 'dshShop';
+    wrap.innerHTML = '<div class="wallet"><span>我的余额</span><b id="dshMoney">¥0.00</b></div>' +
+      '<h3>买卡包</h3><div class="grid" id="dshPacks"></div>' +
+      '<h3>回收卡片</h3><div class="sellbox" id="dshSell"></div>' +
+      '<div class="hintline">N 卡 10 张合计 1 元；回收后卡牌会从图鉴中移除。</div>';
+    view.appendChild(wrap);
+    wrap.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (!b) return;
+      if (b.dataset.buy) buyPack(b.dataset.buy, Number(b.dataset.price));
+      else if (b.dataset.sell != null) sellCards(Number(b.dataset.sell), b.dataset.all === '1');
+    });
+    refreshShop();
+  }
+
+  function buyPack(key, price) {
+    if (getMoney() < price) { tip('余额不足，先去回收几张卡吧 💰', 1800); return false; }
+    addMoney(-price);
+    save.packs[key] = (save.packs[key] || 0) + 1;
+    try { storeSave(); counters(); syncCurrentPack(); renderTray(); } catch (e) {}
+    refreshShop();
+    var nm = (PACKS.filter(function (p) { return p.key === key; })[0] || {}).name || '卡包';
+    tip('买到了「' + nm + '」 🎁', 1400);
+    return true;
+  }
+
+  function sellCards(tier, all) {
+    var sold = 0, gain = 0;
+    var keys = (save.keys || []).slice();
+    for (var i = 0; i < keys.length; i++) {
+      var key = keys[i], p;
+      try { if (isGifted(key)) continue; } catch (e) {}
+      try { p = loadCollectedPerson(key); } catch (e) { continue; }
+      if (!p || p.tier !== tier) continue;
+      var idx = save.keys.indexOf(key);
+      if (idx < 0) continue;
+      save.keys.splice(idx, 1);
+      try { delete save.cardWishes[key]; } catch (e) {}
+      try { var fi = save.favorites.indexOf(key); if (fi >= 0) save.favorites.splice(fi, 1); } catch (e) {}
+      sold++; gain += SELL[tier];
+      if (!all) break;
+    }
+    if (!sold) return 0;
+    addMoney(gain);
+    try { storeSave(); counters(); } catch (e) {}
+    refreshShop();
+    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + ' 💰', 1600);
+    return gain;
+  }
+
+  function renameMarket() {
+    try {
+      var btn = document.getElementById('marketButton');
+      if (btn) {
+        var sp = btn.querySelectorAll('span');
+        var last = sp[sp.length - 1];
+        if (last && last.textContent !== '商店') last.textContent = '商店';
+        btn.setAttribute('aria-label', '商店');
+      }
+      var h2 = document.getElementById('marketTitle');
+      if (h2 && h2.textContent !== '商店') h2.textContent = '商店';
+    } catch (e) {}
+  }
+
+  // 商店不需要红点：停掉市场角标，并清掉已有的
+  function killMarketDot() {
+    try { if (typeof updateMarketDot === 'function') updateMarketDot = function () {}; } catch (e) {}
+    try {
+      var btn = document.getElementById('marketButton');
+      if (btn) {
+        btn.classList.remove('nudge');
+        var b = btn.querySelector('.entry-badge');
+        if (b) b.remove();
+      }
+    } catch (e) {}
+  }
+
+  function watchMarketLabel() {
+    try {
+      renameMarket();
+      killMarketDot();
+      var btn = document.getElementById('marketButton');
+      if (!btn || typeof MutationObserver === 'undefined') return;
+      var mo = new MutationObserver(function () { renameMarket(); killMarketDot(); });
+      mo.observe(btn, { childList: true, subtree: true, characterData: true });
+      var nav = btn.parentNode;
+      if (nav) new MutationObserver(function () { renameMarket(); killMarketDot(); })
+        .observe(nav, { childList: true, subtree: true });
+    } catch (e) {}
+  }
+
+  /* ---------- 图鉴里逐张售卖 ---------- */
+  function buildSellButton() {
+    var row = document.getElementById('shareRow');
+    if (!row || document.getElementById('dshSellBtn')) return;
+    var btn = document.createElement('button');
+    btn.id = 'dshSellBtn';
+    btn.type = 'button';
+    btn.className = 'share-button';
+    btn.style.background = 'linear-gradient(135deg,#ffe9f4,#fff2d9)';
+    btn.style.display = 'none';
+    btn.innerHTML = '<span>售卖</span>';
+    btn.addEventListener('click', onSellClick);
+    row.appendChild(btn);
+  }
+
+  function syncSellBtn() {
+    var b = document.getElementById('dshSellBtn');
+    if (!b) return;
+    var show = false;
+    try {
+      if (viewed && resultSource === 'binder' && typeof screen !== 'undefined' && screen === 'result') {
+        var k = personKey(viewed);
+        show = save.keys.indexOf(k) >= 0 && !isGifted(k) && !isNamesakeCard(k) &&
+               !document.getElementById('shareRow').hidden;
+      }
+    } catch (e) {}
+    b.style.display = show ? '' : 'none';
+  }
+
+  function sellOne(key, tier) {
+    try {
+      if (isGifted(key)) { tip('朋友分享的卡不能卖哦 🎁', 1800); return false; }
+      var idx = save.keys.indexOf(key);
+      if (idx < 0) return false;
+      save.keys.splice(idx, 1);
+      try { delete save.cardWishes[key]; } catch (e) {}
+      try { var fi = save.favorites.indexOf(key); if (fi >= 0) save.favorites.splice(fi, 1); } catch (e) {}
+      addMoney(SELL[tier] || 0);
+      try { storeSave(); counters(); } catch (e) {}
+      tip('卖出成功，+' + fmtY(SELL[tier] || 0) + ' 💰', 1700);
+      return true;
+    } catch (e) { LOG('售卖失败', e); return false; }
+  }
+
+  function onSellClick() {
+    try {
+      var p = viewed;
+      if (!p) return;
+      var key = personKey(p);
+      if (isGifted(key)) {
+        openDialog('售卖', '<p>朋友分享给你的卡片不能售卖，只有自己开包抽到的才可以。</p>');
+        return;
+      }
+      if (save.keys.indexOf(key) < 0) {
+        openDialog('售卖', '<p>这张卡不在你的图鉴里。</p>');
+        return;
+      }
+      var price = SELL[p.tier] || 0;
+      openDialog('售卖',
+        '<p>确定要卖掉「<b>' + p.name + '</b>」吗？</p>' +
+        '<p>你将得到 <b>' + fmtY(price) + '</b>，卖出后这张卡会从图鉴里消失。</p>' +
+        '<div style="display:flex;gap:10px;margin-top:16px">' +
+        '<button type="button" id="dshSellYes" style="flex:1;border:0;border-radius:12px;padding:11px;font:700 14px system-ui;color:#fff;background:linear-gradient(135deg,#ff8fbf,#ff6b9d);cursor:pointer">确认卖出</button>' +
+        '<button type="button" id="dshSellNo" style="flex:1;border:1px solid #d8cfe6;border-radius:12px;padding:11px;font:700 14px system-ui;color:#6a4a86;background:#fff;cursor:pointer">再想想</button>' +
+        '</div>');
+      document.getElementById('dshSellYes').addEventListener('click', function () {
+        var done = sellOne(key, p.tier);
+        try { dialog.close(); } catch (e) {}
+        if (done) { try { showBinder(); } catch (e) {} }
+      });
+      document.getElementById('dshSellNo').addEventListener('click', function () {
+        try { dialog.close(); } catch (e) {}
+      });
+    } catch (e) { LOG('售卖弹窗失败', e); }
+  }
+
   function buildUI() {
     var dock = document.createElement('div');
     dock.id = 'dshDock';
@@ -14315,9 +14570,39 @@ window.requestIdleCallback?.(prepareCardBackArt);
   ready(function () {
     try { css(); } catch (e) {}
     try { buildUI(); } catch (e) { LOG('界面失败', e); }
-    try { setInterval(badge, 700); } catch (e) {}
+    try { buildShop(); } catch (e) { LOG('商店失败', e); }
+    try { watchMarketLabel(); } catch (e) { LOG('商店标签失败', e); }
+    try { buildSellButton(); } catch (e) { LOG('售卖按钮失败', e); }
+    try {
+      setInterval(function () {
+        try { badge(); } catch (e) {}
+        try { syncSellBtn(); } catch (e) {}
+        try { renameMarket(); } catch (e) {}
+        var onHome = true;
+        try { onHome = (typeof screen === 'undefined') || screen === 'home'; } catch (e) {}
+        try {
+          var dockEl = document.getElementById('dshDock');
+          var panelEl = document.getElementById('dshPanel');
+          if (dockEl) dockEl.style.display = onHome ? 'flex' : 'none';
+          if (panelEl && !onHome) panelEl.style.display = 'none';
+        } catch (e) {}
+        try { if (!onHome && screen === 'market') refreshShop(); } catch (e) {}
+      }, 700);
+    } catch (e) {}
     LOG('分享版已加载');
     if (location.search.indexOf('dsh_selftest=1') >= 0) setTimeout(selfTest, 1200);
+    if (location.search.indexOf('dsh_open=market') >= 0) setTimeout(function () {
+      try { show('market'); refreshShop(); } catch (e) {}
+    }, 900);
+    if (location.search.indexOf('dsh_open=card') >= 0) setTimeout(function () {
+      try {
+        var p = snapshot(identityOf(HISTORICAL_ROWS[0][0]), 40);
+        var k = personKey(p);
+        if (save.keys.indexOf(k) < 0) save.keys.push(k);
+        storeSave(); renderPerson(p, 'binder', false); syncSellBtn();
+        if (location.search.indexOf('dsh_confirm=1') >= 0) setTimeout(onSellClick, 500);
+      } catch (e) {}
+    }, 1000);
   });
 
   function selfTest() {
@@ -14338,6 +14623,69 @@ window.requestIdleCallback?.(prepareCardBackArt);
       var found = probe.filter(function (nm) { return HISTORICAL_ROWS.some(function (r) { return r[1] === nm; }); });
       ok(found.length === probe.length, '新增名人仍在', found.length + '/' + probe.length);
       ok(HISTORICAL_ROWS.length > 2000, '历史人物数', HISTORICAL_ROWS.length);
+
+      // 商店
+      ok(!!document.getElementById('dshShop'), '商店已注入市场页',
+         document.getElementById('marketView') ? 'ok' : '无 marketView');
+      renameMarket();
+      ok(document.getElementById('marketTitle').textContent === '商店', '标题已改为商店',
+         document.getElementById('marketTitle').textContent);
+      var mbtn = document.getElementById('marketButton');
+      ok(mbtn && mbtn.textContent.trim() === '商店', '底部标签是商店',
+         mbtn ? mbtn.textContent.trim() : '无');
+      ok(!document.querySelector('#marketButton .entry-badge'), '商店没有红点');
+      ok(mbtn && !mbtn.hidden, '1 级就能看到商店', mbtn && mbtn.hidden ? '仍被隐藏' : '可见');
+      var prices = PACKS.map(function (p) { return p.name + fmtY(p.price); }).join(' / ');
+      ok(PACKS.length === 4, '卡包价格表', prices);
+      ok(SELL.join(',') === '0.1,1,10,50,500', '回收价表',
+         'N¥0.1 R¥1 SR¥10 SSR¥50 UR¥500');
+
+      try {
+        var mv = document.getElementById('marketView');
+        var sh = document.getElementById('dshShop');
+        out.push('INFO 视口 innerWidth=' + innerWidth + ' clientWidth=' + document.documentElement.clientWidth +
+          ' | marketView=' + Math.round(mv.getBoundingClientRect().width) +
+          ' | shop=' + (sh ? Math.round(sh.getBoundingClientRect().width) : '无') +
+          ' | scrollW=' + document.documentElement.scrollWidth);
+      } catch (e) {}
+
+      // 买卖逻辑
+      var before = getMoney(), packsBefore = save.packs['base:1'] || 0;
+      var blocked = buyPack('base:1', 2) === false;
+      ok(blocked && (save.packs['base:1'] || 0) === packsBefore, '余额不足时拦截购买', fmtY(before));
+      setMoney(100);
+      var bought = buyPack('base:1', 2);
+      ok(bought && (save.packs['base:1'] || 0) === packsBefore + 1 && getMoney() === 98,
+         '购买扣款正确', fmtY(getMoney()) + '，基础包 +1');
+      setMoney(0);
+
+      // 图鉴逐张售卖
+      var sb = document.getElementById('dshSellBtn');
+      ok(!!sb && sb.parentNode.id === 'shareRow', '图鉴里有售卖按钮', sb ? sb.parentNode.id : '无');
+      try {
+        var fakeKey = '8812345678:120';
+        save.keys.push(fakeKey);
+        save.gifted = save.gifted || [];
+        save.gifted.push(fakeKey);
+        var m0 = getMoney();
+        var r1 = sellOne(fakeKey, 3);
+        var r2 = sellOne('999999999:120', 3);
+        ok(r1 === false && r2 === false && getMoney() === m0,
+           '分享卡/不存在的卡禁止售卖', 'money=' + fmtY(getMoney()));
+        save.keys.splice(save.keys.indexOf(fakeKey), 1);
+        save.gifted.splice(save.gifted.indexOf(fakeKey), 1);
+      } catch (e) { out.push('ERROR 售卖 ' + (e && e.message)); }
+
+      try {
+        var p0 = snapshot(identityOf(HISTORICAL_ROWS[0][0]), 40);
+        var k0 = personKey(p0);
+        if (save.keys.indexOf(k0) < 0) save.keys.push(k0);
+        renderPerson(p0, 'binder', false);
+        syncSellBtn();
+        ok(document.getElementById('dshSellBtn').style.display !== 'none', '自己的卡显示售卖按钮');
+        show('home'); syncSellBtn();
+        ok(document.getElementById('dshSellBtn').style.display === 'none', '离开图鉴后隐藏');
+      } catch (e) { out.push('ERROR 按钮 ' + (e && e.message)); }
     } catch (e) { out.push('ERROR ' + (e && e.message)); }
     pre.textContent = 'SELFTEST\n' + out.join('\n') + '\nDONE';
     document.body.appendChild(pre);
