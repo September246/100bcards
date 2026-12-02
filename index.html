@@ -14836,7 +14836,9 @@ window.requestIdleCallback?.(prepareCardBackArt);
           addMoney(gain);
           tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain) + ' 💰', 2200);
         }
-        if (String(packKey || '').indexOf('gold') === 0) {
+        if (String(packKey || '').indexOf('gold') === 0 ||
+            String(packKey || '').indexOf('rare') === 0 ||
+            String(packKey || '').indexOf('superRare') === 0) {
           noSellAdd(people.map(function (p) { return personKey(p); }));
         }
       }
@@ -14908,23 +14910,25 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
   function buildPackCatalog() {
     var out = [];
+    // 四档卡包：价格按 2 / 8 / 28 / 100 的几何阶梯
+    var K4 = [
+      { k: 'base', price: 2, group: '基础' },
+      { k: 'rare', price: 8, group: '稀有' },
+      { k: 'superRare', price: 28, group: '超稀有' },
+      { k: 'gold', price: 100, group: '黄金' }
+    ];
     try {
-      Object.keys(PACK_KINDS).forEach(function (k) {
-        if (k === 'past' || k === 'namesake') return;       // 需要输入名字
-        var kind = PACK_KINDS[k];
-        if (!kind || !kind.name) return;
-        if (kind.famous) return;                             // 名人包已按要求全部下架
-        if ((k === 'rare' || /Rare$/.test(k)) && kind.weights && kind.weights[0]) {
+      K4.forEach(function (e) {
+        var kind = PACK_KINDS[e.k];
+        if (!kind) return;
+        // 稀有类卡包不出 N
+        if (kind.weights && kind.weights[0]) {
           kind.weights = kind.weights.slice();
           kind.weights[0] = 0;
         }
-        out.push({ key: k + ':1', name: kind.name, price: priceOf(k, kind), group: packGroupOf(k, kind) });
+        out.push({ key: e.k + ':1', name: kind.name, price: e.price, group: e.group });
       });
     } catch (e) { LOG('卡包目录失败', e); }
-    out.sort(function (a, b) {
-      var oa = a.group === '基础' ? 0 : 1, ob = b.group === '基础' ? 0 : 1;
-      return oa - ob || a.price - b.price;
-    });
     return out;
   }
 
@@ -15086,13 +15090,13 @@ window.requestIdleCallback?.(prepareCardBackArt);
         for (i = 0; i < 8; i++) { var g = drawFromPack('gold:1'); if (g.person.tier >= 3 && !g.person.historical) ssrOk = false; }
         save.draws = _d0;
         ok(ssrOk, 'SSR/UR 只出真实名人', '黄金包抽 6 次全是历史人物');
-        ok(!PACKS.some(function(p){return /Famous/.test(p.key) || p.key==='famous:1';}), '名人包已全部下架',
+        ok(PACKS.length === 4, '商店只保留四种卡包',
            '剩余 ' + PACKS.length + ' 种');
         ok(PACKS.filter(function(p){return p.key==='gold:1';})[0].price === 100, '黄金包 ¥100');
         var gw = PACK_KINDS.gold.weights;
         ok(gw[2] === 22 && gw[3] === 70 && gw[4] === 8 && gw[0] === 0 && gw[1] === 0,
            '黄金包概率 SSR70%/UR8%/SR22%', '权重 ' + gw.join('/'));
-        ok(PACKS.length >= 40, '商店含全部卡包', PACKS.length + ' 种');
+        ok(PACKS.map(function(p){return p.key;}).join(',') === 'base:1,rare:1,superRare:1,gold:1', '四种卡包顺序正确', PACKS.map(function(p){return p.name+'¥'+p.price;}).join(' / '));
         ok(PACK_KINDS.rare.weights[0] === 0 && (PACK_KINDS.cnRare.weights || [])[0] === 0, '稀有包不出 N');
         ok(validPackKey('cn:10') && validPackKey('gold:10'), '所有卡包可十连');
         var _c0 = save.chests || 0, _lv0 = save.level.lv;
@@ -15134,8 +15138,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
       ok(!document.querySelector('#marketButton .entry-badge'), '商店没有红点');
       ok(mbtn && !mbtn.hidden, '1 级就能看到商店', mbtn && mbtn.hidden ? '仍被隐藏' : '可见');
       var prices = PACKS.map(function (p) { return p.name + fmtY(p.price); }).join(' / ');
-      ok(PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===5;}) &&
-         PACKS.some(function(p){return p.price===20;}) && PACKS.some(function(p){return p.price===100;}), '卡包价格档位',
+      ok(PACKS.length === 4 && PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===8;}) &&
+         PACKS.some(function(p){return p.price===28;}) && PACKS.some(function(p){return p.price===100;}), '四档价格 2/8/28/100',
          '¥2 / ¥5 / ¥20 / ¥100 都在，共 ' + PACKS.length + ' 种');
       ok(SELL.join(',') === '1,5,10,250,2000', '回收价表',
          'N¥1 R¥5 SR¥10 SSR¥250 UR¥2000');
