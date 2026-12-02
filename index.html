@@ -14530,7 +14530,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     { key: 'gold:1', name: '黄金卡包', price: 20 },
     { key: 'goldFamous:1', name: '黄金名人卡包', price: 50 }
   ];
-  var SELL = [0.1, 1, 10, 50, 500];   // N / R / SR / SSR / UR 单张回收价
+  var SELL = [1, 5, 10, 250, 2000];   // N / R / SR / SSR / UR 单张回收价
 
   function ownedByTier() {
     var out = [0, 0, 0, 0, 0];
@@ -14584,7 +14584,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     wrap.innerHTML = '<div class="wallet"><span>我的余额</span><b id="dshMoney">¥0.00</b></div>' +
       '<h3>买卡包</h3><div class="grid" id="dshPacks"></div>' +
       '<h3>回收卡片</h3><div class="sellbox" id="dshSell"></div>' +
-      '<div class="hintline">N 卡 10 张合计 1 元；回收后卡牌会从图鉴中移除。</div>';
+      '<div class="hintline">N 卡 1 元/张；回收后卡牌会从图鉴中移除。</div>';
     view.appendChild(wrap);
     wrap.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('button') : null;
@@ -14785,7 +14785,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
   };
 
   // 黄金包：只出 SSR 与 UR（95% / 5%）
-  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 95, 5]; } catch (e) {}
+  try { if (PACK_KINDS.gold) PACK_KINDS.gold.weights = [0, 0, 0, 90, 10]; } catch (e) {}
 
   function packGroupOf(key, kind) {
     if (key === 'base') return '基础';
@@ -15017,8 +15017,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
       ok(PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===5;}) &&
          PACKS.some(function(p){return p.price===20;}) && PACKS.some(function(p){return p.price===500;}), '卡包价格档位',
          '¥2 / ¥5 / ¥20 / ¥500 都在，共 ' + PACKS.length + ' 种');
-      ok(SELL.join(',') === '0.1,1,10,50,500', '回收价表',
-         'N¥0.1 R¥1 SR¥10 SSR¥50 UR¥500');
+      ok(SELL.join(',') === '1,5,10,250,2000', '回收价表',
+         'N¥1 R¥5 SR¥10 SSR¥250 UR¥2000');
 
       try {
         var mv = document.getElementById('marketView');
