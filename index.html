@@ -15465,6 +15465,26 @@ window.requestIdleCallback?.(prepareCardBackArt);
       loadPerson = function (key) { return apply(_load(key)); };
     }
 
+    // 清理旧版本留下的同编号残卡（打不开、卖不掉）
+    try {
+      var _pre = PID + ':';
+      save.keys = (save.keys || []).filter(function (k) {
+        return String(k).indexOf(_pre) !== 0 || k === KEY;
+      });
+      ['gifted', 'favorites'].forEach(function (f) {
+        if (Array.isArray(save[f])) {
+          save[f] = save[f].filter(function (k) {
+            return String(k).indexOf(_pre) !== 0 || k === KEY;
+          });
+        }
+      });
+      if (save.parked && typeof save.parked === 'object') {
+        Object.keys(save.parked).forEach(function (k) {
+          if (String(k).indexOf(_pre) === 0 && k !== KEY) delete save.parked[k];
+        });
+      }
+    } catch (e) {}
+
     try {
       save.keys = save.keys || [];
       if (save.keys.indexOf(KEY) < 0) {
