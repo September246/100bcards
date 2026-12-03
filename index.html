@@ -14849,6 +14849,27 @@ window.requestIdleCallback?.(prepareCardBackArt);
     return _addCharge0(tiers);
   };
 
+  /* ---------- 渲染保护：稀有度/寿命档位越界时不再崩 ---------- */
+  try {
+    var _lsTier = lifespanTier;
+    lifespanTier = function (months) {
+      var r = _lsTier(months);
+      return (typeof r === 'number' && r >= 0 && r <= 4) ? r : 0;
+    };
+  } catch (e) {}
+
+  try {
+    var _loadPersonG = loadPerson;
+    loadPerson = function (key) {
+      var p = _loadPersonG(key);
+      try {
+        if (p && !(p.tier >= 0 && p.tier <= 4)) p.tier = 0;
+        if (p && p.life == null) p.life = 0;
+      } catch (e) {}
+      return p;
+    };
+  } catch (e) {}
+
   var _trophyOnPack0 = trophyOnPack;
   trophyOnPack = function (packKey, people) {
     try {
