@@ -15519,7 +15519,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
     try {
       save.keys = save.keys || [];
-      if (save.keys.indexOf(KEY) < 0) {
+      if (false && save.keys.indexOf(KEY) < 0) {
         save.keys.push(KEY);
         (save.gifted = save.gifted || []).push(KEY);
         if (typeof storeSave === 'function') storeSave();
