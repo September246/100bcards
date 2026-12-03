@@ -14804,6 +14804,17 @@ window.requestIdleCallback?.(prepareCardBackArt);
     } catch (e) { return 0; }
   }
 
+  /* ---------- 零钱归整：把历史遗留的小数余额补成整数 ---------- */
+  try {
+    var _money0 = getMoney();
+    if (Math.abs(_money0 - Math.round(_money0)) > 1e-9) {
+      setMoney(Math.ceil(_money0));
+      setTimeout(function () {
+        try { tip('零钱已归整为 ' + fmtY(getMoney()), 2400); } catch (e) {}
+      }, 1800);
+    }
+  } catch (e) {}
+
   // 进游戏时自动领取当日签到
   setTimeout(function () {
     try { var got = claimDaily(); if (got > 0) tip('每日签到 +' + fmtY(got) + '', 2600); } catch (e) {}
