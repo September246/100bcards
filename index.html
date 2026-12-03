@@ -14886,11 +14886,25 @@ window.requestIdleCallback?.(prepareCardBackArt);
     try {
       if (_keysBeforePack && people && people.length) {
         var gain = 0, n = 0;
+        var replaced = 0;
         people.forEach(function (p) {
           try {
-            if (_keysBeforePack.indexOf(personKey(p)) >= 0) { gain += DUP_MONEY[p.tier] || 0; n++; }
+            var k = personKey(p);
+            if (_keysBeforePack.indexOf(k) >= 0) {
+              var gi = (save.gifted || []).indexOf(k);
+              if (gi >= 0) {
+                save.gifted.splice(gi, 1);
+                replaced++;
+                return;
+              }
+              gain += DUP_MONEY[p.tier] || 0; n++;
+            }
           } catch (e) {}
         });
+        if (replaced > 0) {
+          try { storeSave(); } catch (e) {}
+          tip('抽到了自己版本的卡，已替换分享来的那张', 2400);
+        }
         if (n > 0) {
           addMoney(gain);
           tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain), 2200);
@@ -15519,7 +15533,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
 
     try {
       save.keys = save.keys || [];
-      if (false && save.keys.indexOf(KEY) < 0) {
+      if (save.keys.indexOf(KEY) < 0) {
         save.keys.push(KEY);
         (save.gifted = save.gifted || []).push(KEY);
         if (typeof storeSave === 'function') storeSave();
