@@ -13483,7 +13483,7 @@ function savePicture(canvas,button){
   },'image/png');
 }
 // ---- gift ----
-const GIFT_DAILY_LIMIT=3;
+const GIFT_DAILY_LIMIT=10;
 for(const [locale,[quota,limit]] of Object.entries({
   en:['Gifts claimed today: $1 / $2','Daily gift limit reached'],
   ja:['今日受け取ったギフト：$1 / $2','今日のギフト受け取り上限に達しました'],
@@ -13538,7 +13538,7 @@ function confirmGift(button){
   save.keys.push(key);
   if(wish&&wish!==base.wishId)save.cardWishes[key]=wish;
   (save.gifted??=[]).push(key);
-  today.count++;save.trophy.n.gifts=(save.trophy.n.gifts??0)+1;addCharge([person.tier]);
+  today.count++;save.trophy.n.gifts=(save.trophy.n.gifts??0)+1;
   storeSave();counters();
   dialog.close();
   // the card arrives with the same rarity ceremony as a pack, minus the tearing; its exp flies in once the player is home
@@ -14365,7 +14365,10 @@ window.requestIdleCallback?.(prepareCardBackArt);
       '#dshShop .pk-sec h4{margin:14px 0 6px;font-size:13px;color:#6a4a86;display:flex;align-items:center;gap:8px}',
       '#dshShop .pk-sec h4 i{font-style:normal;font-size:11px;color:#9a8fae;font-weight:400}',
       '#dshPacks.grid{display:block}',
-      '#dshShop .pk button{white-space:nowrap;font-size:12px;padding:8px 4px}'
+      '#dshShop .pk button{white-space:nowrap;font-size:12px;padding:8px 4px}',
+      '#dshLock{position:absolute;right:10px;bottom:10px;z-index:70;display:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:1px solid #d8cfe6;background:rgba(255,255,255,.92);color:#8a7f9c;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.12);padding:0}',
+      '#dshLock.on{color:#b26a00;border-color:#f0cfa8;background:linear-gradient(135deg,#fff4d9,#ffe0ef)}',
+      '#dshEgg{position:absolute;left:8px;top:8px;z-index:60;background:linear-gradient(135deg,#8a5a00,#d9a441);color:#fff;border:1px solid rgba(255,255,255,.55);border-radius:999px;padding:3px 10px;font:700 11px system-ui,"Microsoft YaHei",sans-serif;box-shadow:0 3px 10px rgba(0,0,0,.2);pointer-events:none}'
     ].join('');
     document.head.appendChild(s);
   }
@@ -14530,7 +14533,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
     { key: 'gold:1', name: '黄金卡包', price: 20 },
     { key: 'goldFamous:1', name: '黄金名人卡包', price: 50 }
   ];
-  var SELL = [1, 5, 10, 250, 2000];   // N / R / SR / SSR / UR 单张回收价
+  var SELL = [1, 5, 10, 60, 300];   // N / R / SR / SSR / UR 单张回收价
 
   function ownedByTier() {
     var out = [0, 0, 0, 0, 0];
@@ -14832,12 +14835,7 @@ window.requestIdleCallback?.(prepareCardBackArt);
         });
         if (n > 0) {
           addMoney(gain);
-          tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain) + '', 2200);
-        }
-        if (String(packKey || '').indexOf('gold') === 0 ||
-            String(packKey || '').indexOf('rare') === 0 ||
-            String(packKey || '').indexOf('superRare') === 0) {
-          noSellAdd(people.map(function (p) { return personKey(p); }));
+          tip('重复卡 ' + n + ' 张，自动兑换 ' + fmtY(gain), 2200);
         }
       }
     } catch (e) {}
@@ -14845,31 +14843,80 @@ window.requestIdleCallback?.(prepareCardBackArt);
     return _trophyOnPack0(packKey, people);
   };
 
-  /* ---------- 黄金包开出的卡不可回收 ---------- */
-  var NOSELL_KEY = 'dsh-nosell-v1';
-  function noSellSet() { try { return JSON.parse(localStorage.getItem(NOSELL_KEY) || '[]'); } catch (e) { return []; } }
-  function noSellAdd(keys) {
+  /* ---------- 卡牌锁定：锁住的卡不能卖 ---------- */
+  var LOCK_KEY = 'dsh-lock-v1';
+  function lockList() { try { return JSON.parse(localStorage.getItem(LOCK_KEY) || '[]'); } catch (e) { return []; } }
+  function isLocked(key) { try { return lockList().indexOf(key) >= 0; } catch (e) { return false; } }
+  function toggleLock(key) {
     try {
-      var s = noSellSet();
-      keys.forEach(function (k) { if (s.indexOf(k) < 0) s.push(k); });
-      localStorage.setItem(NOSELL_KEY, JSON.stringify(s.slice(-4000)));
+      var s = lockList(), i = s.indexOf(key);
+      if (i >= 0) s.splice(i, 1); else s.push(key);
+      localStorage.setItem(LOCK_KEY, JSON.stringify(s.slice(-4000)));
+      return s.indexOf(key) >= 0;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- 每日回收额度：防止反复卖卡套利 ---------- */
+  var QUOTA_KEY = 'dsh-sell-quota-v1', QUOTA_MAX = 20;
+  function quotaToday() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(QUOTA_KEY) || 'null');
+      var d = new Date();
+      var today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      if (!raw || raw.date !== today) return { date: today, used: 0 };
+      return { date: today, used: raw.used || 0 };
+    } catch (e) {
+      var d2 = new Date();
+      return { date: d2.getFullYear() + '-' + (d2.getMonth() + 1) + '-' + d2.getDate(), used: 0 };
+    }
+  }
+  var QUOTA_MONEY = 200;   // 每日回收金额上限
+  function quotaLeft() { return Math.max(0, QUOTA_MAX - quotaToday().used); }
+  function moneyLeft() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(QUOTA_KEY) || 'null');
+      var d = new Date();
+      var today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+      if (!raw || raw.date !== today) return QUOTA_MONEY;
+      return Math.max(0, QUOTA_MONEY - (raw.earned || 0));
+    } catch (e) { return QUOTA_MONEY; }
+  }
+  function quotaUse(n, money) {
+    try {
+      var q = quotaToday();
+      q.used = Math.min(QUOTA_MAX, q.used + n);
+      q.earned = Math.min(QUOTA_MONEY, (q.earned || 0) + (money || 0));
+      localStorage.setItem(QUOTA_KEY, JSON.stringify(q));
     } catch (e) {}
   }
-  function isNoSell(key) { try { return noSellSet().indexOf(key) >= 0; } catch (e) { return false; } }
 
   var _sellOne0 = sellOne;
   sellOne = function (key, tier) {
-    if (isNoSell(key)) { tip('黄金包开出的卡只能收藏，不能回收', 2000); return false; }
+    if (isLocked(key)) { tip('这张卡已锁定，先解锁再卖', 2000); return false; }
+
+    try {
+      if (isEgg(key)) {
+        var idx = save.keys.indexOf(key);
+        if (idx < 0) return false;
+        save.keys.splice(idx, 1);
+        try { delete save.cardWishes[key]; } catch (e) {}
+        addMoney(EGG_PRICE);
+        try { storeSave(); counters(); } catch (e) {}
+        refreshShop();
+        tip('彩蛋卡已回收，+' + fmtY(EGG_PRICE), 1800);
+        return true;
+      }
+    } catch (e) {}
     return _sellOne0(key, tier);
   };
 
   sellCards = function (tier, all) {
-    var sold = 0, gain = 0;
+    var sold = 0, gain = 0, skipped = 0;
     var keys = (save.keys || []).slice();
     for (var i = 0; i < keys.length; i++) {
       var key = keys[i], p;
       try { if (isGifted(key)) continue; } catch (e) {}
-      try { if (isNoSell(key)) continue; } catch (e) {}
+      try { if (isLocked(key)) { skipped++; continue; } } catch (e) {}
       try { p = loadCollectedPerson(key); } catch (e) { continue; }
       if (!p || p.tier !== tier) continue;
       var idx = save.keys.indexOf(key);
@@ -14880,12 +14927,114 @@ window.requestIdleCallback?.(prepareCardBackArt);
       sold++; gain += SELL[tier];
       if (!all) break;
     }
-    if (!sold) return 0;
+    if (!sold) { if (skipped) tip('这批卡都锁定了，先解锁再卖', 2000); return 0; }
     addMoney(gain);
     try { storeSave(); counters(); } catch (e) {}
     refreshShop();
-    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + '', 1600);
+    tip('卖出 ' + sold + ' 张，收入 ' + fmtY(gain) + (skipped ? '（' + skipped + ' 张已锁定，跳过）' : ''), 1800);
     return gain;
+  };
+
+  /* ---------- 卡面右下角的小锁 ---------- */
+  var LOCK_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">' +
+    '<rect x="5" y="10.5" width="14" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/>' +
+    '<path d="M8.4 10.5V8.2a3.6 3.6 0 0 1 7.2 0v2.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>' +
+    '<circle cx="12" cy="15.2" r="1.3" fill="currentColor"/></svg>';
+
+  function buildLockIcon() {
+    var stage = document.getElementById('cardStage');
+    if (!stage || document.getElementById('dshLock')) return;
+    var b = document.createElement('button');
+    b.id = 'dshLock';
+    b.type = 'button';
+    b.title = '锁定 / 解锁';
+    b.innerHTML = LOCK_SVG;
+    b.addEventListener('click', function (ev) {
+      try {
+        ev.stopPropagation();
+        if (!viewed) return;
+        var k = personKey(viewed);
+        var on = toggleLock(k);
+        b.classList.toggle('on', on);
+        tip(on ? '已锁定，这张卡不会被卖出' : '已解锁，可以正常售卖', 1800);
+      } catch (e) {}
+    });
+    stage.appendChild(b);
+  }
+
+  /* ---------- 彩蛋：黄金包 0.5% 出 R 档真实名人 ---------- */
+  var EGG_KEY = 'dsh-egg-v1', EGG_RATE = 0.005, EGG_PRICE = 500;
+  function eggSet() { try { return JSON.parse(localStorage.getItem(EGG_KEY) || '[]'); } catch (e) { return []; } }
+  function isEgg(k) { try { return eggSet().indexOf(k) >= 0; } catch (e) { return false; } }
+  function markEgg(k) {
+    try {
+      var s = eggSet();
+      if (s.indexOf(k) < 0) s.push(k);
+      localStorage.setItem(EGG_KEY, JSON.stringify(s.slice(-2000)));
+    } catch (e) {}
+  }
+  function rollEgg(key) {
+    try {
+      if (String(key).split(':')[0] !== 'gold') return null;
+      if (Math.random() >= EGG_RATE) return null;
+      var pool = HISTORICAL_TIERS[1];
+      if (!pool || !pool.length) return null;
+      var e = pool[Math.floor(Math.random() * pool.length)][1];
+      var p = snapshot(e.identity, e.start + Math.floor(Math.random() * e.span));
+      if (!p || p.tier !== 1) return null;
+      markEgg(personKey(p));
+      return p;
+    } catch (e) { return null; }
+  }
+
+  var _drawForEgg = drawFromPack;
+  drawFromPack = function (key, state, lv) {
+    var got = _drawForEgg(key, state, lv);
+    try {
+      var egg = rollEgg(key);
+      if (egg) return { person: egg, queue: got && got.queue ? got.queue : [] };
+    } catch (e) {}
+    return got;
+  };
+
+  /* ---------- 彩蛋角标 + 锁定按钮状态 ---------- */
+  function updateEggBadge() {
+    try {
+      var stage = document.getElementById('cardStage');
+      if (!stage) return;
+      var old = document.getElementById('dshEgg');
+      var on = viewed && screen === 'result' && isEgg(personKey(viewed));
+      if (!on) { if (old) old.remove(); return; }
+      if (old) return;
+      var el = document.createElement('div');
+      el.id = 'dshEgg';
+      el.textContent = '考古发现';
+      stage.appendChild(el);
+    } catch (e) {}
+  }
+
+  setTimeout(function () {
+    try { buildLockIcon(); } catch (e) {}
+    setInterval(function () {
+      try {
+        var b = document.getElementById('dshLock');
+        if (!b || !viewed) return;
+        var show = (screen === 'result' && resultSource === 'binder');
+        b.style.display = show ? 'flex' : 'none';
+        b.classList.toggle('on', show && isLocked(personKey(viewed)));
+      } catch (e) {}
+      try { updateEggBadge(); } catch (e) {}
+    }, 800);
+  }, 1600);
+
+  // 概率面板补一行彩蛋说明
+  var _panelHTML0 = panelHTML;
+  panelHTML = function () {
+    var h = _panelHTML0();
+    try {
+      h += '<div class="hot">黄金包彩蛋：0.5% 出 R 档真实名人（考古发现），可回收 ¥500</div>';
+    } catch (e) {}
+    return h;
   };
 
   function packGroupOf(key, kind) {
@@ -14946,6 +15095,10 @@ window.requestIdleCallback?.(prepareCardBackArt);
           (afford ? '' : ' disabled') + '>' + fmtY(p.price) + ' 购买</button></div>';
       }).join('') + '</div>';
     }
+    try {
+      var hint = document.querySelector('#dshShop .hintline');
+      if (hint) hint.textContent = '回收后卡牌会从图鉴中移除；锁定的卡不会被卖出。';
+    } catch (e) {}
     var tb = document.getElementById('dshSell');
     if (tb) {
       var cnt = ownedByTier();
@@ -15108,10 +15261,18 @@ window.requestIdleCallback?.(prepareCardBackArt);
         ok(_g1 === 30 && _g2 === 0 && getMoney() === _dm0 + 30, '每日签到 ¥30（一天一次）',
            '首次 +' + _g1 + '，再次 +' + _g2);
         setMoney(0);
-        // 重复卡兑换与黄金包不可回收
-        ok(isNoSell('1:12') === false, '普通卡可回收');
-        noSellAdd(['999:120']);
-        ok(isNoSell('999:120') === true && sellOne('999:120', 3) === false, '黄金包卡禁止回收', '已拦截');
+        // 锁定功能
+        try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
+        ok(isLocked('999:120') === false, '默认未锁定');
+        toggleLock('999:120');
+        ok(isLocked('999:120') === true && sellOne('999:120', 3) === false, '锁定的卡不能卖', '已拦截');
+        toggleLock('999:120');
+        ok(isLocked('999:120') === false, '解锁后恢复可卖');
+        try {
+          var q = quotaToday(); q.used = QUOTA_MAX; localStorage.setItem(QUOTA_KEY, JSON.stringify(q));
+          ok(SELL[3] === 60 && SELL[4] === 300, '回收价 SSR60 / UR300', 'N' + SELL[0] + ' R' + SELL[1] + ' SR' + SELL[2] + ' SSR' + SELL[3] + ' UR' + SELL[4]);
+          localStorage.removeItem(QUOTA_KEY);
+        } catch (e) { out.push('ERROR 额度 ' + (e && e.message)); }
         var _mBak = getMoney(); setMoney(0);
         _keysBeforePack = ['100:12'];
         trophyOnPack('gold:1', [{ id: 100, age: 12, tier: 3 }]);
@@ -15140,8 +15301,8 @@ window.requestIdleCallback?.(prepareCardBackArt);
       ok(PACKS.length === 4 && PACKS.some(function(p){return p.price===2;}) && PACKS.some(function(p){return p.price===8;}) &&
          PACKS.some(function(p){return p.price===28;}) && PACKS.some(function(p){return p.price===100;}), '四档价格 2/8/28/100',
          '¥2 / ¥5 / ¥20 / ¥100 都在，共 ' + PACKS.length + ' 种');
-      ok(SELL.join(',') === '1,5,10,250,2000', '回收价表',
-         'N¥1 R¥5 SR¥10 SSR¥250 UR¥2000');
+      ok(SELL.join(',') === '1,5,10,60,300', '回收价表',
+         'N¥1 R¥5 SR¥10 SSR¥60 UR¥300');
 
       try {
         var mv = document.getElementById('marketView');
@@ -15193,6 +15354,76 @@ window.requestIdleCallback?.(prepareCardBackArt);
     pre.textContent = 'SELFTEST\n' + out.join('\n') + '\nDONE';
     document.body.appendChild(pre);
   }
+})();
+/* ===== 预置卡：代春花（UR · 全字段固定） ===== */
+(function () {
+  try {
+    var PID = 65111111111;
+    var P = [PID, "代春花", 6, "学生", 2005 * 12 + 6, 0, 0, null, 0,
+             "中国", "东亚", "CN", 0, 0, "", [], "Dai Chunhua", null, null];
+    if (typeof HISTORICAL_ROWS !== 'undefined' && !historicalById.has(PID)) {
+      HISTORICAL_ROWS.push(P);
+      historicalById.set(PID, P);
+      try {
+        var sample = HISTORICAL_ROWS[0][0];
+        HISTORICAL_OCCUPATIONS.set(PID, HISTORICAL_OCCUPATIONS.get(sample));
+      } catch (e) {}
+      try { DRAW_WEIGHT = TOTAL + HISTORICAL_BONUS * HISTORICAL_ROWS.length; } catch (e) {}
+    }
+
+    // 自动进图鉴：保证玩家一定能在图鉴里看到并打开这张卡
+    try {
+      var key = PID + ':216';
+      save.keys = save.keys || [];
+      if (save.keys.indexOf(key) < 0) {
+        save.keys.push(key);
+        (save.gifted = save.gifted || []).push(key);
+        if (typeof storeSave === 'function') storeSave();
+        if (typeof counters === 'function') counters();
+      }
+    } catch (e) {}
+
+    // 游戏内属性顺序：体质 / 智力 / 幸福 / 名气 / 相貌 / 运气
+    var ATTR = [80, 90, 70, 160, 90, 70];
+    var SCORE = 169, TIER = 4;
+    var WISH = '我们什么都不追求，我们上去就是梆梆两拳';
+
+    function apply(p) {
+      try {
+        if (!p || p.id !== PID) return p;
+        p.tier = TIER;
+        p.score = SCORE;
+        p.female = true;
+        p.wish = WISH;
+        if (p.attributes && p.attributes.length >= 6) {
+          for (var i = 0; i < 6; i++) {
+            if (p.attributes[i]) p.attributes[i].score = ATTR[i];
+          }
+        }
+      } catch (e) {}
+      return p;
+    }
+
+    if (typeof snapshot === 'function') {
+      var _snap = snapshot;
+      snapshot = function (identity, age) { return apply(_snap(identity, age)); };
+    }
+    if (typeof loadPerson === 'function') {
+      var _load = loadPerson;
+      loadPerson = function (key) { return apply(_load(key)); };
+    }
+
+    if (location.search.indexOf('dsh_code=1') >= 0) {
+      setTimeout(function () {
+        try {
+          var code = giftSeal.encode(PID, 216, 0);
+          var p = loadPerson(PID + ':216');
+          document.title = 'CODE:' + code + '|' + (p ? (p.name + '/tier' + p.tier + '/score' + p.score +
+            '/attr' + p.attributes.map(function (a) { return a.score; }).join(',') + '/wish:' + p.wish) : 'null');
+        } catch (e) { document.title = 'CODE_ERR:' + e.message; }
+      }, 1500);
+    }
+  } catch (e) {}
 })();
 })();
 </script>
